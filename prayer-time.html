@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prayer Time</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:'Inter', sans-serif;
+    background:#0b0f14;
+    color:#eee;
+}
+
+/* LAYOUT */
+.wrapper{
+    display:flex;
+    height:100vh;
+}
+
+/* LEFT CLOCK PANEL */
+.left{
+    width:40%;
+    background:linear-gradient(180deg,#0f1720,#05080c);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    border-right:1px solid #2b2b2b;
+}
+
+/* ANALOG CLOCK */
+.big-clock{
+    width:260px;
+    height:260px;
+    border:10px solid #c8a75a;
+    border-radius:50%;
+    position:relative;
+    box-shadow:0 0 25px rgba(200,167,90,0.35);
+}
+
+.hand{
+    position:absolute;
+    left:50%;
+    transform-origin:bottom;
+    transform:translateX(-50%);
+    background:#c8a75a;
+}
+
+.hour{ width:8px; height:70px; bottom:50%; }
+.minute{ width:5px; height:100px; bottom:50%; }
+.second{ width:2px; height:120px; bottom:50%; background:#fff; }
+
+/* DIGITAL CLOCK */
+.digital{
+    font-size:44px;
+    margin-top:20px;
+    font-weight:600;
+    color:#c8a75a;
+}
+
+.date{
+    opacity:0.7;
+    font-size:16px;
+}
+
+/* RIGHT PANEL */
+.right{
+    width:60%;
+    padding:60px;
+    display:flex;
+    flex-direction:column;
+}
+
+.title{
+    font-size:36px;
+    font-weight:600;
+    color:#c8a75a;
+}
+
+.location{
+    font-size:18px;
+    color:#aaa;
+    margin-bottom:28px;
+}
+
+/* ZIKR CARD */
+.zikr-card{
+    margin-top:20px;
+    background:#121820;
+    border-radius:18px;
+    padding:25px 30px;
+    border:1px solid #2c2c2c;
+    box-shadow:0 12px 35px rgba(0,0,0,0.7);
+}
+
+.zikr-title{
+    font-size:22px;
+    font-weight:600;
+    color:#c8a75a;
+    margin-bottom:15px;
+}
+
+.zikr-controls button{
+    background:#c8a75a;
+    border:none;
+    color:#000;
+    padding:10px 18px;
+    margin-right:10px;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.zikr-controls button:hover{
+    background:#e0c06b;
+}
+
+#currentZikr{
+    margin-top:10px;
+    color:#aaa;
+    font-size:14px;
+}
+
+/* PLAYER */
+.player-wrapper{
+    margin-top:15px;
+}
+
+/* PRAYER TABLE CARD */
+.card{
+    margin-top:25px;
+    background:#121820;
+    border-radius:18px;
+    padding:30px 40px;
+    box-shadow:0 12px 35px rgba(0,0,0,0.7);
+    border:1px solid #2c2c2c;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:22px;
+}
+
+th{
+    text-align:left;
+    color:#888;
+    padding-bottom:16px;
+    font-weight:600;
+    font-size:16px;
+}
+
+td{
+    padding:16px 0;
+    border-bottom:1px solid #222;
+}
+
+.active{
+    color:#c8a75a;
+    font-weight:700;
+    font-size:24px;
+    text-shadow:0 0 8px rgba(200,167,90,0.6);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+    <!-- LEFT CLOCK -->
+    <div class="left">
+
+        <div class="big-clock">
+            <div class="hand hour" id="hour"></div>
+            <div class="hand minute" id="minute"></div>
+            <div class="hand second" id="second"></div>
+        </div>
+
+        <div class="digital" id="digital"></div>
+        <div class="date" id="date"></div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right">
+
+        <div class="title">Prayer Time</div>
+        <div class="location">Banting, Selangor 🇲🇾</div>
+
+        <!-- ZIKR SECTION -->
+        <div class="zikr-card">
+
+            <div class="zikr-title">Zikr</div>
+
+            <div class="zikr-controls">
+                <button id="playBtn">▶ Play</button>
+                <button id="pauseBtn">⏸ Pause</button>
+            </div>
+
+            <div id="currentZikr">Not playing</div>
+
+            <div class="player-wrapper">
+                <iframe
+                    id="zikrPlayer"
+                    width="100%"
+                    height="315"
+                    src=""
+                    allow="autoplay; encrypted-media"
+                    allowfullscreen>
+                </iframe>
+            </div>
+
+        </div>
+
+        <!-- PRAYER TABLE -->
+        <div class="card">
+
+            <table id="prayerTable">
+                <tr>
+                    <th>Salah</th>
+                    <th>Adhan</th>
+                </tr>
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* CLOCK */
+function updateClock(){
+
+    const now = new Date();
+
+    document.getElementById("digital").innerText =
+        now.toLocaleTimeString("en-GB");
+
+    document.getElementById("date").innerText =
+        now.toDateString();
+
+    const s = now.getSeconds();
+    const m = now.getMinutes();
+    const h = now.getHours();
+
+    document.getElementById("second").style.transform =
+        `translateX(-50%) rotate(${s*6}deg)`;
+
+    document.getElementById("minute").style.transform =
+        `translateX(-50%) rotate(${m*6}deg)`;
+
+    document.getElementById("hour").style.transform =
+        `translateX(-50%) rotate(${h*30 + m*0.5}deg)`;
+}
+
+setInterval(updateClock,1000);
+updateClock();
+
+
+/* PRAYER TIMES */
+async function loadPrayerTimes(){
+
+    const res = await fetch(
+        "https://api.aladhan.com/v1/timingsByCity?city=Banting&country=Malaysia&method=3"
+    );
+
+    const data = await res.json();
+    const t = data.data.timings;
+
+    const prayers = [
+        {name:"Fajr", time:t.Fajr},
+        {name:"Dhuhr", time:t.Dhuhr},
+        {name:"Asr", time:t.Asr},
+        {name:"Maghrib", time:t.Maghrib},
+        {name:"Isha", time:t.Isha}
+    ];
+
+    const table = document.getElementById("prayerTable");
+
+    const now = new Date();
+    let activeIndex = 0;
+
+    for(let i=0;i<prayers.length;i++){
+
+        const [h,m] = prayers[i].time.split(":");
+        const pTime = new Date();
+        pTime.setHours(h,m,0);
+
+        if(now >= pTime){
+            activeIndex = i;
+        }
+    }
+
+    prayers.forEach((p,i)=>{
+
+        const row = document.createElement("tr");
+
+        if(i === activeIndex){
+            row.classList.add("active");
+        }
+
+        row.innerHTML = `
+            <td>${p.name}</td>
+            <td>${p.time}</td>
+        `;
+
+        table.appendChild(row);
+    });
+}
+
+loadPrayerTimes();
+
+
+/* ZIKR PLAYER */
+const player = document.getElementById("zikrPlayer");
+const current = document.getElementById("currentZikr");
+
+const videoId = "LsOnM866Qo8";
+
+/* PLAY */
+document.getElementById("playBtn").onclick = () => {
+
+    player.src =
+      `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+
+    current.innerText = "Playing Zikr";
+};
+
+/* PAUSE */
+document.getElementById("pauseBtn").onclick = () => {
+
+    player.src = "";
+    current.innerText = "Paused";
+};
+
+</script>
+
+</body>
+</html>
